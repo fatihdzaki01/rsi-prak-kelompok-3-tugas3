@@ -1,12 +1,14 @@
-from sqlmodel import Session
-from src.database.schema.Role import Role
-from src.database.schema.Account import Account
-from src.repositories.Account import AccountRepository
 from datetime import datetime
+
+from sqlmodel import Session
+
+from src.database.schema.Account import Account
+from src.database.schema.Role import Role
+from src.repositories.Account import AccountRepository
+from src.utils.security import hash_password
 
 
 class AccountService:
-
     def __init__(self):
         self.repo = AccountRepository()
 
@@ -24,7 +26,10 @@ class AccountService:
         existing = self.repo.get_by_user_id(db, data.user_id)
         if existing:
             raise ValueError("user sudah memiliki account")
-    
+
+        account_data = data.dict()
+        account_data["password"] = hash_password(account_data["password"])
+
         account = Account(**data.dict())
         return self.repo.create(db, account)
 
@@ -50,6 +55,7 @@ class AccountService:
             account.username = data.username
 
         if data.password is not None:
+            account.password = hash_password(data.password)
             account.password = data.password
 
         account.updated_at = datetime.now()
