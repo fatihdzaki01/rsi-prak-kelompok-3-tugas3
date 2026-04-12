@@ -30,7 +30,7 @@ class AccountService:
         account_data = data.dict()
         account_data["password"] = hash_password(account_data["password"])
 
-        account = Account(**data.dict())
+        account = Account(**account_data)
         return self.repo.create(db, account)
 
     def update_account(self, db: Session, account_id: int, data):
