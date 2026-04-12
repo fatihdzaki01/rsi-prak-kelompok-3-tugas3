@@ -1,4 +1,4 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
 from src.controller.Account import (
     create_account,
@@ -7,12 +7,13 @@ from src.controller.Account import (
     get_accounts,
     update_account,
 )
+from src.utils.dependencies import require_admin
 
 router = APIRouter(prefix="/accounts", tags=["Accounts"])
 
-
-router.get("/")(get_accounts)
-router.get("/{account_id}")(get_account)
-router.post("/")(create_account)
-router.put("/{account_id}")(update_account)
-router.delete("/{account_id}")(delete_account)
+# Semua endpoint Account hanya boleh diakses oleh Admin
+router.get("/", dependencies=[Depends(require_admin)])(get_accounts)
+router.get("/{account_id}", dependencies=[Depends(require_admin)])(get_account)
+router.post("/", dependencies=[Depends(require_admin)])(create_account)
+router.put("/{account_id}", dependencies=[Depends(require_admin)])(update_account)
+router.delete("/{account_id}", dependencies=[Depends(require_admin)])(delete_account)

@@ -1,4 +1,4 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
 from src.controller.User import (
     create_user,
@@ -8,12 +8,13 @@ from src.controller.User import (
     update_user,
 )
 from src.dto.User import UserResponse
+from src.utils.dependencies import require_admin
 
 router = APIRouter(prefix="/users", tags=["Users"])
 
-
-router.get("/", response_model=list[UserResponse])(get_users)
-router.get("/{user_id}", response_model=UserResponse)(get_user)
-router.post("/", response_model=UserResponse)(create_user)
-router.put("/{user_id}", response_model=UserResponse)(update_user)
-router.delete("/{user_id}")(delete_user)
+# Semua endpoint User hanya boleh diakses oleh Admin
+router.get("/", response_model=list[UserResponse], dependencies=[Depends(require_admin)])(get_users)
+router.get("/{user_id}", response_model=UserResponse, dependencies=[Depends(require_admin)])(get_user)
+router.post("/", response_model=UserResponse, dependencies=[Depends(require_admin)])(create_user)
+router.put("/{user_id}", response_model=UserResponse, dependencies=[Depends(require_admin)])(update_user)
+router.delete("/{user_id}", dependencies=[Depends(require_admin)])(delete_user)
