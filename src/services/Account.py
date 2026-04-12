@@ -56,7 +56,6 @@ class AccountService:
 
         if data.password is not None:
             account.password = hash_password(data.password)
-            account.password = data.password
 
         account.updated_at = datetime.now()
 
