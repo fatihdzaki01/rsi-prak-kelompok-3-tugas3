@@ -1,4 +1,4 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
 from src.controller.Role import (
     create_role,
@@ -7,12 +7,13 @@ from src.controller.Role import (
     get_roles,
     update_role,
 )
+from src.utils.dependencies import require_admin
 
 router = APIRouter(prefix="/roles", tags=["Roles"])
 
-
-router.get("/")(get_roles)
-router.get("/{role_id}")(get_role)
-router.post("/")(create_role)
-router.put("/{role_id}")(update_role)
-router.delete("/{role_id}")(delete_role)
+# Semua endpoint Role hanya boleh diakses oleh Admin
+router.get("/", dependencies=[Depends(require_admin)])(get_roles)
+router.get("/{role_id}", dependencies=[Depends(require_admin)])(get_role)
+router.post("/", dependencies=[Depends(require_admin)])(create_role)
+router.put("/{role_id}", dependencies=[Depends(require_admin)])(update_role)
+router.delete("/{role_id}", dependencies=[Depends(require_admin)])(delete_role)
