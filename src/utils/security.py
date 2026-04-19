@@ -11,6 +11,7 @@ load_dotenv()
 SECRET_KEY = os.getenv("JWT_SECRET_KEY", "fallback-secret-key-ganti-ini")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("JWT_EXPIRE_MINUTES", "60"))
+REFRESH_TOKEN_EXPIRE_DAYS = int(os.getenv("JWT_REFRESH_EXPIRE_DAYS", "7"))
 
 # Konteks bcrypt untuk hashing
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
@@ -46,3 +47,27 @@ def decode_access_token(token: str) -> dict:
         return payload
     except JWTError:
         raise ValueError("Token tidak valid atau sudah kadaluarsa")
+
+def create_refresh_token(data: dict, expires_delta: Optional[timedelta] = None) -> str:
+    """Generate JWT refresh token dengan masa berlaku lebih panjang."""
+    to_encode = data.copy()
+    expire = datetime.now(timezone.utc) + (
+        expires_delta or timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS)
+    )
+    to_encode.update({"exp": expire, "type": "refresh"})
+    return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+
+
+def decode_refresh_token(token: str) -> dict:
+    """
+    Decode dan validasi JWT refresh token.
+    Memastikan token bertipe 'refresh', bukan access token biasa.
+    Raise ValueError jika token invalid, expired, atau tipe salah.
+    """
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        if payload.get("type") != "refresh":
+            raise ValueError("Bukan refresh token yang valid")
+        return payload
+    except JWTError:
+        raise ValueError("Refresh token tidak valid atau sudah kadaluarsa")

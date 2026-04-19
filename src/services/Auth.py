@@ -2,7 +2,12 @@ from sqlmodel import Session, select
 
 from src.database.schema.Account import Account
 from src.database.schema.Role import Role
-from src.utils.security import create_access_token, verify_password
+from src.utils.security import (
+    create_access_token,
+    create_refresh_token,
+    decode_refresh_token,
+    verify_password,
+)
 
 
 class AuthService:
@@ -36,5 +41,39 @@ class AuthService:
             "role": role_name,
         }
 
-        token = create_access_token(token_data)
-        return {"access_token": token, "token_type": "bearer"}
+        access_token = create_access_token(token_data)
+        refresh_token = create_refresh_token(token_data)
+        return {
+            "access_token": access_token,
+            "refresh_token": refresh_token,
+            "token_type": "bearer",
+        }
+
+    def refresh(self, db: Session, refresh_token: str) -> dict:
+        """
+        Terbitkan access token baru menggunakan refresh token yang valid.
+        Raise ValueError jika refresh token tidak valid.
+        """
+        try:
+            payload = decode_refresh_token(refresh_token)
+        except ValueError as e:
+            raise ValueError(str(e))
+
+        # Pastikan account masih ada di DB
+        account_id = int(payload.get("sub"))
+        account = db.get(Account, account_id)
+        if not account:
+            raise ValueError("Account tidak ditemukan")
+
+        # Ambil role terbaru dari DB
+        role = db.get(Role, account.role_id)
+        role_name = role.name if role else "user"
+
+        token_data = {
+            "sub": str(account.id),
+            "username": account.username,
+            "role": role_name,
+        }
+
+        new_access_token = create_access_token(token_data)
+        return {"access_token": new_access_token, "token_type": "bearer"}
